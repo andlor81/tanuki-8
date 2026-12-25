@@ -1,10 +1,12 @@
-# Tanuki-8
+# <img src="favicon.svg" width="32" alt=""> Tanuki-8
+
+**[Play it in your browser](https://andlor81.github.io/tanuki-8/)**
 
 An imaginary 8-bit computer that runs in the browser. It has four registers, 2 KB of memory, a 16×16 LED screen, an assembler, and a debugger that can step backwards.
 
 It comes with four demos (Game of Life, Snake, falling sand, ripples) and six programming missions with an automatic check.
 
-## Run it
+## Run it locally
 
 There is no build step and nothing to install.
 
