@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Tanuki-8 toy computer</title>
+<meta name="claude:search" content="Tanuki-8 is an imaginary 8-bit computer that runs in the browser, with a 16 by 16 LED screen. A person writes assembly in the editor, runs it, steps forwards and backwards, sets breakpoints and watches registers and all 2 KB of memory light up. It comes with Life, Snake, falling sand and ripples, plus six programming missions with an automatic check. Persimmon orange page, white plastic console. Also: CPU emulator, assembler playground, fantasy console, debugger.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+1+Code:wght@400;600&family=M+PLUS+1p:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f0532d,#35110a);--on:light-dark(#210a05,#ffe9e2);--panel:light-dark(#fff,#1d0d09);--ink:light-dark(#210f0a,#fbe9e3);--soft:light-dark(#6d5049,#c9a59a);--line:light-dark(#e6d8d4,#4a2a21);--hot:light-dark(#c2310d,#ff7d59);--mark:light-dark(#ffe0d6,#5a2213);--blue:light-dark(#0a63a8,#7cc4ff);--case:light-dark(#fff,#eadfdb);--btn:light-dark(#210f0a,#fbe9e3);--btnk:light-dark(#fff,#210f0a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--on);font:16px/1.55 "M PLUS 1p",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font:400 40px/1.05 DotGothic16,monospace;margin:0;text-wrap:balance}h2{font-size:32px}
+p{margin:0;max-width:66ch}
+code,pre,textarea,.mono{font-family:"M PLUS 1 Code",ui-monospace,Menlo,monospace}
+.band{padding:clamp(24px,4vw,56px) max(16px,calc((100vw - 1240px)/2),4vw)}
+.paper{background:var(--panel);color:var(--ink)}
+button,select,input{font:inherit;color:inherit;min-height:44px;border-radius:8px;border:1.5px solid var(--line);background:var(--panel);color:var(--ink);padding:6px 14px}
+button{cursor:pointer}button.go{background:var(--btn);color:var(--btnk);border-color:var(--btn);font-weight:700}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+#top{padding-top:clamp(18px,2.5vw,32px)}
+#top>header{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:baseline;margin-bottom:18px}
+.work{display:grid;grid-template-columns:minmax(0,1fr);gap:20px}
+@media(min-width:900px){.work{grid-template-columns:minmax(0,440px) minmax(0,1fr)}}
+.case{background:var(--case);color:#210f0a;border-radius:26px 26px 26px 64px;padding:18px;box-shadow:inset 0 -8px 0 #0000001c,inset 0 2px 0 #fff,0 10px 0 #0000002b;align-self:start}
+.bezel{background:#170c09;border-radius:14px;padding:14px;max-width:404px;margin-inline:auto}
+#lcd{display:block;width:100%;aspect-ratio:1;border-radius:4px;touch-action:manipulation}
+.case .row{margin-top:12px}.case button{background:#fff;color:#210f0a;border-color:#cdbcb6}.case button.go{background:#c2310d;border-color:#c2310d;color:#fff}
+#run{flex:1;min-width:92px}
+.regs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:14px}
+.regs div{background:#f3e9e6;border-radius:8px;padding:4px 8px;line-height:1.25}
+.regs span{font-size:13px;color:#6d5049;display:block}.regs b{font-size:20px;font-weight:600}
+.regs i{font-style:normal;font-size:13px;color:#6d5049;margin-left:5px}
+.low{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-top:14px;padding-left:14px}
+.pad{display:grid;grid-template-columns:repeat(3,44px);grid-template-rows:repeat(3,44px)}
+.pad button{padding:0;background:#210f0a!important;color:#fff!important;border:0;border-radius:6px;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad button.on,#fire.on{background:#c2310d!important;color:#fff!important}
+#fire{touch-action:none;user-select:none;-webkit-user-select:none;min-width:88px}
+.low p{font-size:14px;line-height:1.4;color:#5b403a;margin-bottom:8px}
+.ed{background:var(--panel);color:var(--ink);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.ed label{font-size:14px;color:var(--soft)}.ed select{flex:1 1 180px}
+#brief{background:var(--mark);border-radius:10px;padding:12px 14px}#brief p+p{margin-top:4px;font-size:15px}#brief .row{margin-top:10px}
+#brief[hidden]{display:none}
+.code{border:1.5px solid var(--line);border-radius:10px;overflow:auto;height:min(68vh,610px);flex:1 0 auto;display:flex;font-size:14px;line-height:21px;position:relative;overscroll-behavior:contain}
+#gut{position:sticky;left:0;z-index:2;background:var(--panel);border-right:1px solid var(--line);flex:none;padding:8px 0;height:max-content;min-height:100%}
+#gut button{display:block;height:21px;min-height:0;width:62px;border:0;border-radius:0;padding:0 8px 0 0;text-align:right;color:var(--soft);font:13px/21px "M PLUS 1 Code",monospace;background:none}
+#gut button.bp{background:var(--hot);color:var(--panel)}#gut button.err{box-shadow:inset 4px 0 var(--hot)}
+.sheet{position:relative;flex:1 0 auto;min-height:100%}
+.sheet pre,.sheet textarea{margin:0;padding:8px 12px;font-size:inherit;line-height:21px;white-space:pre;tab-size:8;letter-spacing:0;border:0}
+.sheet pre{min-width:100%;width:max-content;overflow:visible;position:relative;pointer-events:none}
+.sheet textarea{position:absolute;inset:0;width:100%;height:100%;resize:none;overflow:hidden;background:none;color:transparent;caret-color:var(--ink);outline-offset:-3px}
+#now{position:absolute;left:0;right:0;height:21px;background:var(--mark);display:none}
+.k{color:var(--hot);font-weight:600}.n{color:var(--blue)}.c{color:var(--soft)}
+@media(pointer:coarse){.code{font-size:16px}}
+#msg{min-height:26px;font-size:15px}#msg.bad{color:var(--hot);font-weight:700}
+#msg button{min-height:0;border:0;padding:0;background:none;color:inherit;font:inherit;text-align:left;text-decoration:underline;display:block}
+</style>
+<main>
+<section class="band" id="top">
+<header><h1>Tanuki-8</h1><p>A computer that doesn't exist, small enough to watch every byte of it.</p></header>
+<div class="work">
+ <div class="case">
+  <div class="bezel"><canvas id="lcd" width="512" height="512" tabindex="0" role="img" aria-label="16 by 16 LED screen. Select it to use the arrow keys."></canvas></div>
+  <div class="row"><button class="go" id="run">Pause</button><button id="step">Step</button><button id="back">Step back</button><button id="reset">Reset</button></div>
+  <div class="row"><select id="speed" aria-label="Speed" style="background:#fff;color:#210f0a;border-color:#cdbcb6;flex:1"><option value="0">Full speed</option><option value="100">3,000 instructions a second</option><option value="2">60 a second</option><option value="0.1333">4 a second</option></select><button id="fback">Back one frame</button></div>
+  <div class="regs mono" id="regs"></div>
+  <div class="low">
+   <div class="pad" id="pad"></div>
+   <div><p id="keys"></p><button id="fire">Space</button></div>
+  </div>
+ </div>
+ <div class="ed">
+  <div class="row"><label for="prog">Program</label><select id="prog"></select><button id="copy">Copy</button><button id="orig">Restore original</button></div>
+  <div id="brief" hidden><p id="btext"></p><p id="bhint"></p><div class="row"><button class="go" id="check">Check my program</button><span id="bres" role="status"></span></div></div>
+  <div class="code" id="scroll"><div id="gut"></div><div class="sheet"><div id="now"></div><pre id="hl" aria-hidden="true"></pre><textarea id="src" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" aria-label="Program source"></textarea></div></div>
+  <div id="msg" role="status"></div>
+ </div>
+</div>
+</section>
+
+<style>
+#mem{display:grid;gap:20px}
+#map{display:block;width:100%;aspect-ratio:2;image-rendering:pixelated;border-radius:6px;cursor:crosshair}
+.maprow{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px}
+.zones{display:grid;grid-template-rows:4fr 1fr 1fr 1fr 1fr;font-size:13px;line-height:1.2}
+.zones div{border-top:1.5px solid var(--line);padding-top:3px}
+.key{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 6px 0 14px}.key:first-child{margin-left:0}
+@media(max-width:600px){.maprow{grid-template-columns:minmax(0,1fr)}.zones{grid-template:auto/repeat(2,1fr);gap:4px 12px;order:2}}
+#peek{font-size:17px}
+</style>
+<section class="band paper" id="mem">
+ <div><h2>All 2,048 bytes of memory</h2><p style="margin-top:10px">Each square is one byte, and brighter means a larger value. The bottom strip is the screen: a program draws by writing there.</p></div>
+ <div class="maprow"><div class="zones"><div><b>Program</b><br>$000</div><div><b>Data</b> $400</div><div><b>Stack</b> $500</div><div><b>Data, ports</b> $600</div><div><b>Screen</b> $700</div></div><canvas id="map" width="1024" height="512" role="img" aria-label="Memory map, 64 bytes per row"></canvas></div>
+ <div style="font-size:15px"><span class="key" style="background:#ff6a3d"></span>just written<span class="key" style="background:#4db2ff"></span>just read<span class="key" style="background:#fff;border:2px solid #210f0a"></span>next instruction</div>
+ <div class="row"><label for="addr">Watch address $</label><input id="addr" class="mono" value="6F0" maxlength="3" size="4" spellcheck="false"><span class="mono" id="peek"></span></div>
+</section>
+
+<style>
+#mis ol{list-style:none;padding:0;margin:22px 0 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:22px 32px}
+#mis li{border-top:2px solid var(--on);padding-top:10px;display:grid;gap:8px;align-content:start}
+#mis b{font:400 22px/1.2 DotGothic16,monospace}#mis li p{font-size:15px}
+#mis button{justify-self:start}
+</style>
+<section class="band" id="mis"><h2>Six missions</h2><p style="margin-top:10px">Each one opens an empty program and has an automatic check. They build on each other.</p><ol id="mlist"></ol></section>
+
+<style>
+#ref{display:grid;gap:26px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:26px 44px}
+#ref h3{margin:0 0 6px;font-size:17px}
+#ref dl{margin:0;display:grid;grid-template-columns:minmax(0,150px) minmax(0,1fr);gap:0 14px;font-size:15px}
+#ref dt,#ref dd{margin:0;padding:6px 0;border-top:1px solid var(--line)}#ref dt{font-family:"M PLUS 1 Code",monospace;font-weight:600}
+</style>
+<section class="band paper" id="ref"><div><h2>The whole instruction set</h2><p style="margin-top:10px">Four 8-bit registers (A, B, C, D) and two flags. The zero flag Z means the result was 0. The carry flag C means it overflowed, or went below zero.</p></div><div class="cols" id="cols"></div></section>
+</main>
+
+<script src="core.js"></script>
+<script src="programs.js"></script>
+<script>
+{
+const T = Tanuki, P = TanukiPrograms, $ = id => document.getElementById(id), hex = T.hex;
+const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const all = [...P.demos, ...P.missions], find = id => all.find(p => p.id === id) || all[0];
+const KEY = 'tanuki8';
+let st = { cur: 'life', drafts: {}, solved: {} };
+let asm, running = true, keys = 0, bps = new Set(), credit = 0, last = 0, lineEls = [], nowLine = -1;
+const m = new T.Machine();
+
+// ---- static parts
+$('regs').innerHTML = ['A', 'B', 'C', 'D', 'PC', 'SP', 'Z', 'C'].map((n, i) => `<div><span>${i === 6 ? 'Zero' : i === 7 ? 'Carry' : n}</span><b></b>${i < 4 ? '<i></i>' : ''}</div>`).join('');
+const regEls = [...$('regs').children].map(d => [d.querySelector('b'), d.querySelector('i')]);
+const arrow = d => `<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
+$('pad').innerHTML = [[1, 'Up', '1/2', 'M9 3l7 11H2z'], [4, 'Left', '2/1', 'M3 9l11-7v14z'], [8, 'Right', '2/3', 'M15 9L4 2v14z'], [2, 'Down', '3/2', 'M9 15L2 4h14z']]
+  .map(([k, n, g, d]) => `<button data-k="${k}" aria-label="${n}" style="grid-area:${n === 'Up' ? '1/2' : g}">${arrow(d)}</button>`).join('');
+$('fire').dataset.k = 16;
+$('prog').innerHTML = `<optgroup label="Programs">${P.demos.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</optgroup><optgroup label="Missions">${P.missions.map(p => `<option value="${p.id}">${p.name}</option>`).join('')}</optgroup>`;
+const ref = [
+ ['Moving data', [['LD A, 5', 'Put a number in a register'], ['LD A, B', 'Copy a register'], ['LD A, [$400]', 'Read memory'], ['LD A, [$400+C]', 'Read memory at an address plus a register'], ['ST A, [SCREEN+C]', 'Write memory'], ['PUSH A', 'Save a register on the stack'], ['POP A', 'Get it back']]],
+ ['Calculating', [['ADD, SUB', 'The second operand is a register or a number'], ['ADC, SBC', 'The same, but with the carry included'], ['CMP A, B', 'Subtract, set the flags and discard the result'], ['AND, OR, XOR', 'Bit by bit. Clears carry'], ['INC, DEC', 'One up, one down. Leaves carry alone'], ['SHL, SHR', 'Shift by one bit. The lost bit goes to carry']]],
+ ['Jumping', [['JMP label', 'Always'], ['JZ, JNZ', 'If the last result was zero, or not. After CMP: equal, or not'], ['JC, JNC', 'If carry is set, or not. After CMP: less than, or not'], ['CALL label', 'Jump and remember the way back'], ['RET', 'Return'], ['SYNC', 'Wait for the next frame. There are 30 a second'], ['HLT', 'Stop'], ['NOP', 'Do nothing']]],
+ ['Ports and colours', [['[KEYS]', '1 up, 2 down, 4 left, 8 right, 16 space'], ['[RND]', 'A new random byte on every read'], ['[FRAME]', 'Counts frames, 0 to 255'], ['[SCREEN+n]', 'Pixel n: row times 16, plus column'], ['%RRRGGGBB', 'A colour. $E0 red, $1C green, $03 blue, 0 off']]],
+ ['Writing source', [['name:', 'A label for the current address'], ['name = $10', 'A constant'], ['.byte 1, 2, 3', 'Put data in memory'], ['.org $200', 'Continue at another address'], ['12 $0C %1100', 'Decimal, hexadecimal, binary'], ["'a'  -1  x+1", 'Characters, negative numbers, sums'], ['; text', 'A comment']]],
+];
+$('cols').innerHTML = ref.map(([h, rows]) => `<div><h3>${h}</h3><dl>${rows.map(([a, b]) => `<dt>${esc(a)}</dt><dd>${b}</dd>`).join('')}</dl></div>`).join('');
+function missionsList() {
+  $('mlist').innerHTML = P.missions.map(p => `<li><b>${p.name}</b><p>${p.brief}</p><button data-m="${p.id}">${st.solved[p.id] ? 'Solved. Open again' : 'Open mission'}</button></li>`).join('');
+}
+
+// ---- drawing
+const lcd = $('lcd').getContext('2d'), map = $('map').getContext('2d');
+const RGB = Array.from({ length: 256 }, (_, v) => [v >> 5, v >> 2 & 7, v & 3].map((c, i) => Math.round(c * 255 / (i === 2 ? 3 : 7))));
+const css = RGB.map(c => `rgb(${c})`), glow = RGB.map(c => `rgba(${c},.28)`);
+function drawLcd() {
+  lcd.fillStyle = '#170c09'; lcd.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 256; i++) {
+    const v = m.mem[T.SCREEN + i], x = (i & 15) * 32, y = (i >> 4) * 32;
+    if (v) { lcd.fillStyle = glow[v]; lcd.fillRect(x, y, 32, 32); }
+    lcd.fillStyle = v ? css[v] : '#2c1a15';
+    lcd.beginPath(); lcd.roundRect(x + 4, y + 4, 24, 24, 7); lcd.fill();
+  }
+}
+function drawMap() {
+  map.fillStyle = '#170c09'; map.fillRect(0, 0, 1024, 512);
+  for (let a = 0; a < T.MEM; a++) {
+    const v = m.mem[a], w = m.writeHeat[a] / 255, r = m.readHeat[a] / 255 * (1 - w), b = v ? 70 + v * .55 : 38, k = 1 - Math.max(w, r);
+    map.fillStyle = `rgb(${b * k + 255 * w + 77 * r | 0},${b * .86 * k + 106 * w + 178 * r | 0},${b * .8 * k + 61 * w + 255 * r | 0})`;
+    map.fillRect((a & 63) * 16 + 1, (a >> 6) * 16 + 1, 14, 14);
+  }
+  map.lineWidth = 3; map.strokeStyle = '#fff'; map.strokeRect((m.pc & 63) * 16 + 1.5, (m.pc >> 6) * 16 + 1.5, 13, 13);
+}
+function cool(f) { for (let a = 0; a < T.MEM; a++) { m.writeHeat[a] *= f; m.readHeat[a] *= f; } }
+const bin = v => v.toString(2).padStart(8, '0');
+const zone = a => a < 0x400 ? 'program' : a < 0x500 ? 'data' : a < 0x600 ? 'stack' : a < 0x6F0 ? 'data' : a === T.KEYS ? 'KEYS port' : a === T.RND ? 'RND port' : a === T.FRAME ? 'FRAME port' : a < 0x700 ? 'unused port' : `screen, row ${a - 0x700 >> 4}, column ${a & 15}`;
+function peek() {
+  const t = $('addr').value.trim(), a = /^[0-9a-f]{1,3}$/i.test(t) ? parseInt(t, 16) : -1;
+  $('peek').textContent = a >= 0 && a < T.MEM ? `$${hex(m.mem[a])} = ${m.mem[a]} = %${bin(m.mem[a])} (${zone(a)})` : 'Use 000 to 7FF';
+}
+function draw() {
+  drawLcd(); drawMap();
+  for (let i = 0; i < 4; i++) { regEls[i][0].textContent = '$' + hex(m.r[i]); regEls[i][1].textContent = m.r[i]; }
+  regEls[4][0].textContent = '$' + hex(m.pc, 3); regEls[5][0].textContent = '$' + hex(m.sp);
+  regEls[6][0].textContent = m.z; regEls[7][0].textContent = m.c;
+  $('back').disabled = $('fback').disabled = !m.kept;
+  $('step').disabled = m.halted;
+  $('run').textContent = running && !m.halted ? 'Pause' : m.halted ? 'Run again' : 'Run';
+  peek();
+  const slow = !running || m.halted || (+$('speed').value > 0 && +$('speed').value < 10);
+  const line = slow && !asm.errors.length ? asm.lineOf[m.pc] : -1;
+  if (line !== nowLine) {
+    nowLine = line; $('now').style.display = line < 0 ? 'none' : 'block';
+    if (line >= 0) {
+      const y = 8 + line * 21, s = $('scroll'); $('now').style.top = y + 'px';
+      if (document.activeElement !== $('src') && (y < s.scrollTop + 21 || y > s.scrollTop + s.clientHeight - 63)) s.scrollTop = y - s.clientHeight / 3;
+    }
+  }
+}
+
+// ---- running
+const FPS = 1000 / 30;
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (t - last < FPS - 4) return;
+  last = t - last > 200 ? t : last + FPS;
+  if (running && !m.halted) {
+    const sp = +$('speed').value; let n = 40000;
+    if (sp) { credit = Math.min(credit + sp, sp + 1); n = Math.floor(credit); credit -= n; }
+    // A slow machine only gets a new frame once it is actually waiting for one.
+    if (!sp || m.waiting) m.tick(keys); else m.mem[T.KEYS] = keys;
+    while (n-- > 0 && m.step()) if (bps.size && bps.has(asm.lineOf[m.pc])) { running = false; say(`Stopped at the breakpoint on line ${asm.lineOf[m.pc] + 1}.`); break; }
+    if (m.halted) status();
+  }
+  draw(); if (running) cool(.8);
+}
+function say(t, bad) { $('msg').className = bad ? 'bad' : ''; $('msg').textContent = t; }
+function status() {
+  if (asm.errors.length) {
+    $('msg').className = 'bad';
+    $('msg').innerHTML = asm.errors.slice(0, 4).map(e => `<button data-l="${e.line}">Line ${e.line + 1}: ${esc(e.text)}</button>`).join('') + (asm.errors.length > 4 ? `and ${asm.errors.length - 4} more` : '');
+  } else if (m.fault) say(`The machine stopped: ${m.fault}.`, true);
+  else say(`${asm.size} bytes. ${m.halted ? 'Halted.' : 'Select a line number to set a breakpoint.'}`);
+}
+function restart() {
+  m.load(asm.errors.length ? [] : asm.bytes); if (asm.errors.length) m.halted = true;
+  const p = find(st.cur); if (p.setup) p.setup(m);
+  credit = 0; nowLine = -2; status();
+}
+function stepOne() {
+  running = false; cool(.25);
+  if (m.waiting) m.tick(keys);
+  m.step(); status(); draw();
+}
+
+// ---- editor
+function paint() {
+  const src = $('src').value, lines = src.split('\n');
+  $('hl').innerHTML = lines.map(l => {
+    const i = l.indexOf(';'), code = i < 0 ? l : l.slice(0, i);
+    return code.replace(/([$%]?\w+|\.\w+)|([&<>])/g, (t, w) => !w ? esc(t) : T.NAMES.has(w.toUpperCase()) || w[0] === '.' ? `<span class="k">${w}</span>` : /^[$%\d]/.test(w) ? `<span class="n">${w}</span>` : w) + (i < 0 ? '' : `<span class="c">${esc(l.slice(i))}</span>`);
+  }).join('\n') + '\n';
+  const bad = new Set(asm.errors.map(e => e.line)), g = $('gut');
+  while (g.children.length > lines.length) g.lastChild.remove();
+  while (g.children.length < lines.length) { const b = document.createElement('button'); b.tabIndex = -1; b.dataset.i = g.children.length; g.append(b); }
+  [...g.children].forEach((b, i) => {
+    b.textContent = asm.addrOf[i] === undefined ? i + 1 : '$' + hex(asm.addrOf[i], 3);
+    b.className = (bps.has(i) ? 'bp ' : '') + (bad.has(i) ? 'err' : '');
+    b.title = `Line ${i + 1}`; b.setAttribute('aria-label', `Breakpoint on line ${i + 1}`); b.setAttribute('aria-pressed', bps.has(i));
+  });
+}
+function build() { asm = T.assemble($('src').value); paint(); restart(); }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} }
+function open(id, keep) {
+  const p = find(id); st.cur = p.id; $('prog').value = p.id; bps.clear();
+  $('src').value = st.drafts[p.id] ?? p.src; $('orig').disabled = st.drafts[p.id] === undefined;
+  $('keys').textContent = p.keys || 'Use the pad, or select the screen and press the arrow keys.';
+  $('brief').hidden = !p.check;
+  if (p.check) { $('btext').textContent = p.brief; $('bhint').textContent = 'Hint: ' + p.hint; $('bres').textContent = st.solved[p.id] ? 'Solved' : ''; }
+  $('scroll').scrollTop = $('scroll').scrollLeft = 0;
+  if (!keep) running = true;
+  build(); save();
+}
+let timer;
+$('src').addEventListener('input', () => {
+  asm = T.assemble($('src').value); paint();
+  const p = find(st.cur), v = $('src').value;
+  if (v === p.src) delete st.drafts[p.id]; else st.drafts[p.id] = v;
+  $('orig').disabled = v === p.src; if (p.check) $('bres').textContent = '';
+  clearTimeout(timer); timer = setTimeout(() => { save(); restart(); }, 350);
+});
+$('gut').addEventListener('click', e => { const i = e.target.dataset.i; if (i === undefined) return; bps.has(+i) ? bps.delete(+i) : bps.add(+i); paint(); });
+$('prog').onchange = e => open(e.target.value);
+$('orig').onclick = () => { delete st.drafts[st.cur]; open(st.cur); };
+$('copy').onclick = async e => { const b = e.currentTarget; let ok = 'Copied'; try { await navigator.clipboard.writeText($('src').value); } catch (x) { $('src').select(); ok = 'Selected'; } b.textContent = ok; setTimeout(() => { b.textContent = 'Copy'; }, 1400); };
+$('msg').onclick = e => { const l = e.target.dataset.l; if (l === undefined) return; const s = $('src'), at = s.value.split('\n').slice(0, +l).join('\n').length + (+l ? 1 : 0); s.focus({ preventScroll: true }); s.setSelectionRange(at, at); $('scroll').scrollTop = l * 21 - 100; };
+$('mlist').onclick = e => { const id = e.target.dataset.m; if (id) { open(id); document.querySelector('.ed').scrollIntoView({ block: 'start' }); } };
+$('check').onclick = () => {
+  const p = find(st.cur);
+  if (asm.errors.length) { $('bres').textContent = 'Fix the errors below first.'; return; }
+  const res = P.checkMission(p, asm.bytes);
+  $('bres').textContent = res || 'Solved. Well done!';
+  if (!res) { st.solved[p.id] = 1; missionsList(); save(); }
+};
+
+// ---- controls
+$('run').onclick = () => {
+  if (m.halted) { restart(); running = true; }
+  else { running = !running; if (running) status(); }
+};
+$('step').onclick = stepOne;
+$('back').onclick = () => { running = false; cool(.25); m.back(); status(); draw(); };
+$('fback').onclick = () => {
+  running = false; cool(0);
+  const f = m.mem[T.FRAME]; let n = 0;
+  while (m.back()) { n++; if (m.mem[T.FRAME] !== f) break; }
+  say(n ? `Went back ${n.toLocaleString('en')} instruction${n === 1 ? '' : 's'}.` : 'No more history.'); draw();
+};
+$('reset').onclick = () => { restart(); draw(); };
+$('speed').onchange = () => { credit = 0; };
+$('addr').oninput = peek;
+$('map').onclick = e => { const r = e.target.getBoundingClientRect(); const x = Math.min(63, (e.clientX - r.left) / r.width * 64 | 0), y = Math.min(31, (e.clientY - r.top) / r.height * 32 | 0); $('addr').value = hex(y * 64 + x, 3); peek(); };
+const press = (k, on) => { keys = on ? keys | k : keys & ~k; document.querySelectorAll('[data-k]').forEach(b => b.classList.toggle('on', !!(keys & b.dataset.k))); };
+document.querySelectorAll('[data-k]').forEach(b => {
+  const k = +b.dataset.k;
+  b.addEventListener('pointerdown', () => press(k, true));
+  for (const x of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(x, () => press(k, false));
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(k, true); } });
+  b.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') press(k, false); });
+});
+const KM = { ArrowUp: 1, ArrowDown: 2, ArrowLeft: 4, ArrowRight: 8, ' ': 16 };
+$('lcd').addEventListener('keydown', e => { if (KM[e.key]) { e.preventDefault(); press(KM[e.key], true); } });
+$('lcd').addEventListener('keyup', e => { if (KM[e.key]) press(KM[e.key], false); });
+$('lcd').addEventListener('blur', () => press(31, false));
+addEventListener('blur', () => press(31, false));
+
+// ---- start
+function start(data) {
+  let d = data && data.st; if (!d) try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
+  if (d) st = { cur: d.cur || 'life', drafts: d.drafts || {}, solved: d.solved || {} };
+  missionsList(); open(st.cur, true);
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) { for (let i = 0; i < 90; i++) { m.runFrame(); m.tick(0); } running = false; }
+  requestAnimationFrame(frame);
+}
+const hot = window.claude?.hot;
+hot?.snapshot?.(() => ({ st }));
+hot?.ready ? hot.ready(start) : start(hot?.data ?? {});
+}
+</script>
+</body></html>
