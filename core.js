@@ -93,7 +93,7 @@ class Machine {
       h.seed[i] = this.seed; h.frame[i] = mem[FRAME]; h.a0[i] = h.a1[i] = -1;
     }
     const op = mem[pc], info = OPS[op];
-    if (!info) { this.halted = true; this.fault = `$${hex(op)} at $${hex(pc, 3)} is not an instruction`; return false; }
+    if (!info) { this.halted = true; this.fault = pc < 0x400 ? `$${hex(op)} at $${hex(pc, 3)} is not an instruction.` : `it ran past the program into the data at $${hex(pc, 3)}. Is a HLT or JMP missing?`; return false; }
     const b1 = mem[(pc + 1) & M], b2 = mem[(pc + 2) & M], b3 = mem[(pc + 3) & M];
     const d = (b1 >> 4) & 3, s = b1 & 3, fmt = info[1];
     this.pc = (pc + SIZE[fmt]) & M;

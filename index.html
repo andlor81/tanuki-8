@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Tanuki-8 toy computer</title>
-<meta name="claude:search" content="Tanuki-8 is an imaginary 8-bit computer that runs in the browser, with a 16 by 16 LED screen. A person writes assembly in the editor, runs it, steps forwards and backwards, sets breakpoints and watches registers and all 2 KB of memory light up. It comes with Life, Snake, falling sand and ripples, plus six programming missions with an automatic check. Persimmon orange page, white plastic console. Also: CPU emulator, assembler playground, fantasy console, debugger.">
+<meta name="claude:search" content="Tanuki-8 is an imaginary 8-bit computer that runs in the browser, with a 16 by 16 LED screen. A person writes assembly in the editor, runs it, steps forwards and backwards, sets breakpoints and watches registers and all 2 KB of memory light up. It comes with Life, Snake, falling sand and ripples, plus seven programming missions with an automatic check. Persimmon orange page, white plastic console. Also: CPU emulator, assembler playground, fantasy console, debugger.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+1+Code:wght@400;600&family=M+PLUS+1p:wght@400;700&display=swap" rel="stylesheet">
@@ -107,7 +107,7 @@ button:disabled{opacity:.45;cursor:default}
 #mis b{font:400 22px/1.2 DotGothic16,monospace}#mis li p{font-size:15px}
 #mis button{justify-self:start}
 </style>
-<section class="band" id="mis"><h2>Six missions</h2><p style="margin-top:10px">Each one opens an empty program and has an automatic check. They build on each other.</p><ol id="mlist"></ol></section>
+<section class="band" id="mis"><h2>Seven missions</h2><p style="margin-top:10px">Each one opens an empty program and has an automatic check. They build on each other.</p><ol id="mlist"></ol></section>
 
 <style>
 #ref{display:grid;gap:26px}
@@ -221,7 +221,7 @@ function status() {
   if (asm.errors.length) {
     $('msg').className = 'bad';
     $('msg').innerHTML = asm.errors.slice(0, 4).map(e => `<button data-l="${e.line}">Line ${e.line + 1}: ${esc(e.text)}</button>`).join('') + (asm.errors.length > 4 ? `and ${asm.errors.length - 4} more` : '');
-  } else if (m.fault) say(`The machine stopped: ${m.fault}.`, true);
+  } else if (m.fault) say(`The machine stopped: ${m.fault}`, true);
   else say(`${asm.size} bytes. ${m.halted ? 'Halted.' : 'Select a line number to set a breakpoint.'}`);
 }
 function restart() {

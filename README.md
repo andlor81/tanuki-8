@@ -4,7 +4,7 @@
 
 An imaginary 8-bit computer that runs in the browser. It has four registers, 2 KB of memory, a 16×16 LED screen, an assembler, and a debugger that can step backwards.
 
-It comes with four demos (Game of Life, Snake, falling sand, ripples) and six programming missions with an automatic check.
+It comes with four demos (Game of Life, Snake, falling sand, ripples) and seven programming missions with an automatic check.
 
 ## Run it locally
 

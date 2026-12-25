@@ -339,6 +339,26 @@ const lit = m => { const o = []; for (let i = 0; i < 256; i++) if (m.mem[S + i])
 const at = i => `row ${i >> 4}, column ${i & 15}`;
 const run = (m, n, keys = 0) => { for (let i = 0; i < n; i++) { m.runFrame(); m.tick(keys); } m.runFrame(); };
 
+// The left half of a face, for the last mission.
+const PORTRAIT = [
+  0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 0, 0, 0, 0, 0, 0,
+  0, 0, 168, 168, 0, 0, 0, 0,
+  0, 0, 168, 168, 168, 0, 0, 0,
+  0, 0, 168, 168, 168, 168, 168, 168,
+  0, 0, 168, 168, 168, 168, 168, 168,
+  0, 168, 168, 250, 250, 168, 168, 168,
+  0, 168, 250, 68, 68, 68, 250, 168,
+  0, 168, 68, 68, 255, 68, 68, 250,
+  0, 168, 68, 68, 68, 68, 68, 250,
+  0, 250, 68, 68, 68, 68, 250, 250,
+  0, 0, 250, 250, 250, 250, 250, 0,
+  0, 0, 250, 250, 250, 250, 250, 250,
+  0, 0, 0, 250, 250, 250, 250, 0,
+  0, 0, 0, 0, 0, 250, 250, 250,
+  0, 0, 0, 0, 0, 0, 0, 0,
+];
+
 // Each check gets a fresh machine with the program loaded. It returns '' for a pass, or what went wrong.
 const missions = [
 { id: 'm1', name: 'First light', brief: 'Light the top-left pixel and nothing else.',
@@ -411,6 +431,19 @@ const missions = [
     }
     return '';
   } },
+{ id: 'm7', name: 'Mirror, mirror', brief: 'Someone left half a portrait at $400: 16 rows of 8 bytes. Draw it on the left, and its mirror image on the right.',
+  hint: 'A row is 8 bytes in memory but 16 on the screen. For a column x from 0 to 15, the mirrored column 15 - x is the same as x XOR 15.',
+  setup(m) { m.mem.set(PORTRAIT, 0x400); },
+  check(m) {
+    for (const data of [PORTRAIT, PORTRAIT.map((_, i) => (i * 73 + 11) & 255)]) {
+      m.restart(); m.mem.set(data, 0x400); run(m, 5);
+      for (let i = 0; i < 256; i++) {
+        const x = i & 15, want = data[(i >> 4) * 8 + (x < 8 ? x : 15 - x)], got = m.mem[S + i];
+        if (got !== want) return `The pixel at ${at(i)} should be ${want}, but it is ${got}.${data === PORTRAIT ? '' : ' I also test with a second picture.'}`;
+      }
+    }
+    return '';
+  } },
 ];
 for (const m of missions) m.src = `; Mission: ${m.name}\n; ${m.brief}\n\n        \n`;
 
@@ -420,7 +453,7 @@ function checkMission(mission, bytes) {
   m.restart();
   if (mission.setup) mission.setup(m);
   const res = mission.check(m);
-  return m.fault ? `The machine stopped: ${m.fault}.` : res;
+  return m.fault ? `The machine stopped: ${m.fault}` : res;
 }
 root.TanukiPrograms = { demos, missions, checkMission };
 })(typeof window === 'undefined' ? globalThis : window);
