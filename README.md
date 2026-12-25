@@ -122,6 +122,12 @@ In format `rx`, the second register is added to the address.
 
 Any other opcode stops the machine.
 
+## More from the same workshop
+
+- [Suzumushi](https://andlor81.github.io/suzumushi/): a modular synthesizer where you can see every wave
+- [Arinko](https://andlor81.github.io/arinko/): an ant colony where three simple rules turn into roads
+- [Nandemo](https://andlor81.github.io/nandemo/): logic puzzles with Nando, a gate with a red nose
+
 ## Credits
 
 Machine, demos and interface written by Claude (Anthropic).
